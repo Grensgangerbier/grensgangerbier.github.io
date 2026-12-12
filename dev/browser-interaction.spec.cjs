@@ -1,0 +1,23 @@
+const {test,expect}=require('@playwright/test');
+const {readFileSync}=require('node:fs');
+test('published simulator HTML supports device interactions',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://simulator.test/**',route=>route.fulfill({contentType:'text/html',body:readFileSync('dev/index.html','utf8')}));
+ await page.goto('https://simulator.test/');
+ await expect(page.locator('#load-status')).toHaveText('Simulator actief');
+ await page.locator('#add-device').click();
+ await expect(page.locator('#device-message')).toContainText('Toevoegen mislukt');
+ await page.locator('#device-name').fill('Klimaatkoelkast');
+ await page.locator('#add-device').click();
+ await expect(page.locator('#device-list')).toContainText('Klimaatkoelkast');
+ await expect(page.locator('#device-count')).toHaveText('1 virtuele apparaten');
+ await page.locator('#device-type').selectOption('rapt-pill');
+ await page.locator('#device-name').fill('Pill');
+ await page.locator('#add-device').click();
+ await expect(page.locator('#device-list')).toContainText('SG 1.060');
+ await page.locator('#device-next').click();
+ await expect(page.locator('#device-list')).toContainText('SG 1.058');
+ await page.locator('#device-scenario').selectOption('offline');
+ await expect(page.locator('#device-list')).toContainText('Geen verbinding');
+ expect(errors).toEqual([]);
+});
