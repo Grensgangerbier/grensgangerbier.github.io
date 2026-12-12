@@ -18,3 +18,10 @@ jobs:
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
       - run: npx playwright install --with-deps webkit
       - run: npx playwright test dev/browser-interaction.spec.cjs --browser=webkit
+      - run: node dev/backup-ci.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev-synthetic-backup
+          path: dev-backup-output/synthetic-backup.json
+          retention-days: 7
+          if-no-files-found: error
