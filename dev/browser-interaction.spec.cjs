@@ -21,3 +21,26 @@ test('published simulator HTML supports device interactions',async({page})=>{
  await expect(page.locator('#device-list')).toContainText('Geen verbinding');
  expect(errors).toEqual([]);
 });
+
+test('history controls and mobile layout',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.route('https://simulator.test/**',route=>route.fulfill({contentType:'text/html',body:readFileSync('dev/index.html','utf8')}));
+ await page.goto('https://simulator.test/');
+ await expect(page.locator('#history-summary')).toContainText('50 metingen');
+ await expect(page.locator('#history-custom')).toBeHidden();
+ await page.locator('#history-period').selectOption('6');
+ await expect(page.locator('#history-summary')).toContainText('14 metingen');
+ await page.locator('#history-device').selectOption('inkbird');
+ await expect(page.locator('#history-summary')).toContainText('7 metingen');
+ await page.locator('#history-export').click();
+ expect(JSON.parse(await page.locator('#history-json').inputValue()).readings.length).toBe(7);
+ await page.locator('#history-period').selectOption('custom');
+ await expect(page.locator('#history-custom')).toBeVisible();
+ await page.locator('#history-from').fill('2026-12-12T12:00');
+ await page.locator('#history-to').fill('2026-12-11T12:00');
+ await page.locator('#history-apply').click();
+ await expect(page.locator('#history-error')).toContainText('Ongeldige');
+ await page.locator('#history-period').selectOption('24');
+ await expect(page.locator('#history-custom')).toBeHidden();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
