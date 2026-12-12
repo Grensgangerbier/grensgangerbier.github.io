@@ -1,2 +1,78 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"><title>Grensganger Bier – DEV simulator</title><style>body{font:16px system-ui;background:#f4f1e7;color:#17472f;margin:0}header{background:#17472f;color:white;padding:20px}main{max-width:640px;margin:auto;padding:16px}section{background:white;border-radius:16px;padding:20px;margin-bottom:16px}label,select,button{display:block;margin:12px 0}select,button{font:inherit;padding:12px;max-width:100%}output{font-size:2rem;font-weight:bold}p{overflow-wrap:anywhere}input{box-sizing:border-box;font:inherit;padding:10px;width:100%;max-width:100%}article{border-top:1px solid #ddd;padding:12px 0}*{box-sizing:border-box}</style></head><body><header>Grensganger Bier · V5.4 DEV</header><main><p id="load-status" role="status">Simulator nog niet gestart — herlaad de pagina als dit blijft staan.</p><section><h1>Virtuele klimaatkast</h1><p>Uitsluitend fictieve gegevens. Geen Firebase, push of fysieke bediening.</p><label for="scenario">Testscenario</label><select id="scenario"><option value="normal">Normaal</option><option value="high">Te warm</option><option value="low">Te koud</option><option value="offline">Verbindingsuitval</option></select><button id="next">Volgende testmeting</button><output id="temperature" aria-live="polite"></output><p id="status"></p></section><section id="devices"><h2>Apparaatbeheer · simulatie</h2><p>Alle apparaten en brouwsels zijn fictief. Gegevens verdwijnen bij herladen.</p><label for="device-type">Apparaattype</label><select id="device-type"><option value="inkbird">Inkbird</option><option value="rapt-pill">RAPT Pill</option></select><label for="device-name">Apparaatnaam</label><input id="device-name" maxlength="80"><button id="add-device">Virtueel apparaat toevoegen</button><p id="device-message" role="status"></p><label for="device-scenario">Testscenario apparaten</label><select id="device-scenario"><option value="normal">Normaal</option><option value="high">Te warm</option><option value="low">Te koud</option><option value="offline">Verbindingsuitval</option></select><button id="device-next">Volgende testmeting</button><div id="device-list" aria-live="polite"></div></section></main><script defer src="./simulator.js?v=54b"></script></body></html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EeiMhaV5ZLTpfsB617y9TfIDKS39zHDePw6KmZJHqfQ='; style-src 'unsafe-inline'; connect-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"><title>Grensganger Bier – DEV simulator</title><style>body{font:16px system-ui;background:#f4f1e7;color:#17472f;margin:0}header{background:#17472f;color:white;padding:20px}main{max-width:640px;margin:auto;padding:16px}section{background:white;border-radius:16px;padding:20px;margin-bottom:16px}label,select,button{display:block;margin:12px 0}select,button{font:inherit;padding:12px;max-width:100%}output{font-size:2rem;font-weight:bold}p{overflow-wrap:anywhere}input{box-sizing:border-box;font:inherit;padding:10px;width:100%;max-width:100%}article{border-top:1px solid #ddd;padding:12px 0}*{box-sizing:border-box}</style></head><body><header>Grensganger Bier · V5.4 DEV · C</header><main><p id="load-status" role="status">Simulator nog niet gestart — herlaad de pagina als dit blijft staan.</p><section><h1>Virtuele klimaatkast</h1><p>Uitsluitend fictieve gegevens. Geen Firebase, push of fysieke bediening.</p><label for="scenario">Testscenario</label><select id="scenario"><option value="normal">Normaal</option><option value="high">Te warm</option><option value="low">Te koud</option><option value="offline">Verbindingsuitval</option></select><button id="next">Volgende testmeting</button><output id="temperature" aria-live="polite"></output><p id="status"></p></section><section id="devices"><h2>Apparaatbeheer · simulatie</h2><p>Alle apparaten en brouwsels zijn fictief. Gegevens verdwijnen bij herladen.</p><label for="device-type">Apparaattype</label><select id="device-type"><option value="inkbird">Inkbird</option><option value="rapt-pill">RAPT Pill</option></select><label for="device-name">Apparaatnaam</label><input id="device-name" maxlength="80"><button id="add-device">Virtueel apparaat toevoegen</button><p id="device-message" role="status"></p><label for="device-scenario">Testscenario apparaten</label><select id="device-scenario"><option value="normal">Normaal</option><option value="high">Te warm</option><option value="low">Te koud</option><option value="offline">Verbindingsuitval</option></select><button id="device-next">Volgende testmeting</button><div id="device-list" aria-live="polite"></div></section></main><script>'use strict';
+(()=>{
+// Pure simulation: no network, credentials, timers or hardware access.
+function simulateInkbird({ step = 0, target = 20, scenario = 'normal' } = {}) {
+  if (!Number.isSafeInteger(step) || step < 0 || !Number.isFinite(target)) throw new TypeError('Invalid simulation input');
+  if (!['normal', 'high', 'low', 'offline'].includes(scenario)) throw new TypeError('Unknown scenario');
+  const temperature = scenario === 'offline' ? null : Math.round((target + (scenario === 'high' ? 5 : scenario === 'low' ? -5 : Math.sin(step / 3) * 0.4)) * 10) / 10;
+  return { simulated: true, online: scenario !== 'offline', temperature, target, step };
+}
+
+// DEV only: in-memory simulated device registry. No external I/O.
+function createRegistry(){
+ const devices=new Map();
+ return {
+  add({id,type,name,batch=null}){
+   if(typeof id!=='string'||!id.trim()||devices.has(id)||!['inkbird','rapt-pill'].includes(type)||typeof name!=='string'||!name.trim()) throw new TypeError('Ongeldig of dubbel apparaat');
+   const d={id,type,name,batch,simulated:true}; devices.set(id,d); return {...d};
+  },
+  list(){return [...devices.values()].map(d=>({...d}));},
+  assign(id,batch){if(!devices.has(id)||!(batch===null||typeof batch==='string')) throw new TypeError('Ongeldige koppeling'); devices.get(id).batch=batch;},
+  read(id,{step=0,scenario='normal'}={}){
+   const d=devices.get(id); if(!d) throw new TypeError('Onbekend apparaat');
+   const r=simulateInkbird({step,scenario});
+   return {...d,...r,sg:d.type==='rapt-pill'&&r.online?Math.max(1.012,Math.round((1.060-step*0.002)*1000)/1000):null};
+  }
+ };
+}
+
+{
+let step = 0;
+const scenario = document.getElementById('scenario');
+function render() {
+  const reading = simulateInkbird({step, scenario:scenario.value});
+  document.getElementById('temperature').textContent = reading.online ? reading.temperature.toFixed(1) + ' °C' : 'Geen meting';
+  document.getElementById('status').textContent = 'SIMULATIE · ' + ({normal:'Normaal',high:'Testalarm: te warm',low:'Testalarm: te koud',offline:'Testalarm: verbinding weg'})[scenario.value];
+}
+scenario.addEventListener('change', render);
+document.getElementById('next').addEventListener('click', () => {step++;render();});
+render();
+
+}
+{
+const root=document.getElementById('devices');
+if(root){
+ const registry=createRegistry();
+ let step=0, serial=0;
+ const el=id=>document.getElementById(id);
+ function render(){
+  const list=el('device-list'); list.replaceChildren();
+  for(const d of registry.list()){
+   const card=document.createElement('article');
+   const title=document.createElement('h3'); title.textContent=d.name+' · '+d.type;
+   const label=document.createElement('label'); label.textContent='Fictieve brouwselnaam';
+   const batch=document.createElement('input'); batch.value=d.batch??''; batch.maxLength=80;
+   label.append(batch);
+   batch.addEventListener('change',()=>registry.assign(d.id,batch.value.trim()||null));
+   const reading=registry.read(d.id,{step,scenario:el('device-scenario').value});
+   const status=document.createElement('p');
+   status.textContent=reading.online?reading.temperature.toFixed(1)+' °C'+(reading.sg===null?'':' · SG '+reading.sg.toFixed(3)):'Geen verbinding · geen meting';
+   card.append(title,label,status); list.append(card);
+  }
+ }
+ el('add-device').addEventListener('click',()=>{
+  try{
+   registry.add({id:'sim-'+(++serial),type:el('device-type').value,name:el('device-name').value.trim()});
+   el('device-name').value=''; el('device-message').textContent='Virtueel apparaat toegevoegd.'; render();
+  }catch(e){el('device-message').textContent=e.message;}
+ });
+ el('device-next').addEventListener('click',()=>{step++;render();});
+ el('device-scenario').addEventListener('change',render);
+ render();
+}
+
+}
+document.getElementById('load-status').textContent='Simulator actief';
+})();
+</script></body></html>
