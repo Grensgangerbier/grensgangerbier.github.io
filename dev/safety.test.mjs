@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -21,7 +22,9 @@ test('production push disabled',()=>{
 test('device management entry is present',()=>{
  const s=read('./index.html');
  for(const id of ['devices','device-type','device-name','add-device','device-scenario','device-next','device-list','device-message']) assert.ok(s.includes('id="'+id+'"'));
- assert.ok(s.includes('src="./simulator.js?v=54b"'));
+ const script=read('./simulator.js');
+ assert.ok(s.includes('<script>'+script+'</script>'));
+ assert.ok(s.includes("script-src 'sha256-"+createHash('sha256').update(script).digest('base64')+"'"));
  assert.ok(s.includes('id="load-status"'));
 });
 
