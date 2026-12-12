@@ -63,3 +63,21 @@ test('registered device readings appear in history and export',async({page})=>{
  await page.locator('#history-download').click();
  expect((await download).suggestedFilename()).toBe('grensganger-dev-historie.json');
 });
+
+test('automation center confirms readiness and blocks unverified updates',async({page})=>{
+ await page.route('https://simulator.test/**',route=>{const js=route.request().url().endsWith('automation-ui.js');return route.fulfill({contentType:js?'application/javascript':'text/html',body:readFileSync(js?'dev/automation-ui.js':'dev/automation.html','utf8')})});
+ await page.goto('https://simulator.test/automation.html');
+ await page.locator('#kind').selectOption('beerReady');
+ await page.locator('#emit').click();
+ await expect(page.locator('#notice')).toContainText('geblokkeerd');
+ await page.locator('#confirmed').check();
+ await page.locator('#emit').click();
+ await expect(page.locator('#notice')).toContainText('HOPPA JE BIER IS KLAAR');
+ await page.locator('#backup').click();
+ await expect(page.locator('#result')).toContainText('gecontroleerd');
+ await page.locator('#restore').click();
+ await expect(page.locator('#result')).toContainText('Niets overschreven');
+ await page.locator('#approved').check();
+ await page.locator('#update').click();
+ await expect(page.locator('#update-result')).toContainText('Geblokkeerd');
+});
