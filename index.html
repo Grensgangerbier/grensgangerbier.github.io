@@ -9,7 +9,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {getFirestore,doc,getDocFromServer,setDoc,writeBatch,collection,query,orderBy,limit,onSnapshot,where,getDocsFromServer,startAfter,Timestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 throw new Error("DEV veiligheidsstop: configuratie en afzonderlijke testorigin nog niet gevalideerd");
-const app=initializeApp({"apiKey":"DEV_CONFIG_REQUIRED","authDomain":"grensganger-bier-dev.firebaseapp.com","projectId":"grensganger-bier-dev","storageBucket":"grensganger-bier-dev.firebasestorage.app","messagingSenderId":"949372933889","appId":"1:949372933889:web:fbf7ee45adb99b09bd2d00"});
+const app=initializeApp({"apiKey":"AIzaSyCL1ZHQbwMzb_1zGaWjZrOmGdLmuQXj3gY","authDomain":"grensganger-bier-dev.firebaseapp.com","projectId":"grensganger-bier-dev","storageBucket":"grensganger-bier-dev.firebasestorage.app","messagingSenderId":"949372933889","appId":"1:949372933889:web:fbf7ee45adb99b09bd2d00"});
 const auth=getAuth(app),ref=doc(getFirestore(app),'private','dashboard'),owner='0NmCeyomcGWs7Cl6SNdmSwsT46x2';const publicRef=doc(getFirestore(app),'public','dashboard');let ready=false,pending=Promise.resolve(),generation=0;
 
 const initial=[];
