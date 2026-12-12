@@ -1,0 +1,10 @@
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {createBackup,previewRestore} from './backup.mjs';
+import {createNotifications} from './notifications.mjs';
+const n=createNotifications();n.emit({id:'backup-test',type:'backupDone'});
+const json=createBackup({devices:[{id:'ci-demo',simulated:true}],readings:[{id:'ci-demo',simulated:true,temperature:20,time:Date.now()}],notifications:n.list()});
+const preview=previewRestore(json);
+if(preview.devices!==1||preview.readings!==1||preview.notifications!==1)throw new Error('Herstelcontrole mislukt');
+mkdirSync('dev-backup-output',{recursive:true});
+writeFileSync('dev-backup-output/synthetic-backup.json',json);
+console.log('DEV synthetic backup validated');
