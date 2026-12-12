@@ -44,3 +44,22 @@ test('history controls and mobile layout',async({page})=>{
  await expect(page.locator('#history-custom')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('registered device readings appear in history and export',async({page})=>{
+ await page.route('https://simulator.test/**',route=>route.fulfill({contentType:'text/html',body:readFileSync('dev/index.html','utf8')}));
+ await page.goto('https://simulator.test/');
+ await page.locator('#device-name').fill('Testkast');
+ await page.locator('#add-device').click();
+ await page.locator('#history-device').selectOption({label:'Testkast'});
+ await expect(page.locator('#history-summary')).toContainText('1 metingen');
+ await page.locator('#device-list input').fill('Testbatch');
+ await page.locator('#device-list input').press('Tab');
+ await page.locator('#device-next').click();
+ await page.locator('#history-batch').selectOption('Testbatch');
+ await expect(page.locator('#history-summary')).toContainText('1 metingen');
+ await page.locator('#history-export').click();
+ expect(JSON.parse(await page.locator('#history-json').inputValue()).readings[0].batch).toBe('Testbatch');
+ const download=page.waitForEvent('download');
+ await page.locator('#history-download').click();
+ expect((await download).suggestedFilename()).toBe('grensganger-dev-historie.json');
+});
